@@ -1,0 +1,13 @@
+{
+  "id": "healymate-env",
+  "name": "HealyMate Local",
+  "values": [
+    { "key": "baseUrl", "value": "http://localhost:5000", "type": "default", "enabled": true },
+    { "key": "accessToken", "value": "", "type": "secret", "enabled": true },
+    { "key": "tokenExpiry", "value": "", "type": "default", "enabled": true },
+    { "key": "journalId", "value": "", "type": "default", "enabled": true },
+    { "key": "exerciseId", "value": "", "type": "default", "enabled": true },
+    { "key": "counsellorId", "value": "", "type": "default", "enabled": true },
+    { "key": "sessionId", "value": "", "type": "default", "enabled": true }
+  ]
+}

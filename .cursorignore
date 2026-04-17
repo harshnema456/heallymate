@@ -1,0 +1,20 @@
+# ── AI Indexing Exclusions (mirrors .gitignore sensitive paths) ───────────────
+# Prevents AI coding assistants from indexing secrets into their context window
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+build/
+out/
+.next/
+coverage/
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+.venv/
+venv/
+__pycache__/

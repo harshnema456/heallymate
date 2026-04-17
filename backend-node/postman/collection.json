@@ -1,0 +1,168 @@
+{
+  "info": {
+    "name": "HealyMate API",
+    "description": "HealyMate Node.js Express API — complete collection for testing all endpoints.\n\nRun order for fresh testing:\n1. POST /auth/register\n2. POST /auth/login (saves accessToken + cookie)\n3. GET /users/me\n4. [Test your target resource]\n5. POST /auth/refresh\n6. POST /auth/logout\n7. GET /users/me → expect 401",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const tokenExpiry = pm.environment.get('tokenExpiry');",
+          "const now = Date.now();",
+          "if (tokenExpiry && now >= parseInt(tokenExpiry)) {",
+          "  pm.sendRequest({",
+          "    url: pm.environment.get('baseUrl') + '/api/v1/auth/refresh',",
+          "    method: 'POST',",
+          "    header: { 'Content-Type': 'application/json' }",
+          "  }, function(err, res) {",
+          "    if (!err && res.code === 200) {",
+          "      pm.environment.set('accessToken', res.json().data.accessToken);",
+          "      pm.environment.set('tokenExpiry', Date.now() + 14 * 60 * 1000);",
+          "    }",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"test@example.com\",\n  \"password\": \"Password1!\",\n  \"acceptTerms\": true\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "pm.test('success true', () => pm.expect(pm.response.json().success).to.be.true);"] } }]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"Password1!\"\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "const json = pm.response.json();", "pm.environment.set('accessToken', json.data.accessToken);", "pm.environment.set('tokenExpiry', Date.now() + 14 * 60 * 1000);"] } }]
+        },
+        {
+          "name": "Refresh Token",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/auth/refresh" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));", "pm.environment.set('accessToken', pm.response.json().data.accessToken);"] } }]
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/auth/logout" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/auth/forgot-password",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"test@example.com\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        { "name": "Get My Profile", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/users/me" } },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/v1/users/me",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Updated Name\",\n  \"theme\": \"dark\"\n}" }
+          }
+        },
+        { "name": "Export My Data (GDPR)", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/users/me/export" } }
+      ]
+    },
+    {
+      "name": "Journals",
+      "item": [
+        {
+          "name": "Create Entry",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/journals",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"content\": \"Today was a good day. I felt calm and focused.\",\n  \"moodScore\": 7,\n  \"tags\": [\"calm\", \"productive\"]\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));", "pm.environment.set('journalId', pm.response.json().data._id);"] } }]
+        },
+        { "name": "List Entries", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/journals?page=1&limit=20" } },
+        { "name": "Get Entry", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/journals/{{journalId}}" } },
+        {
+          "name": "Update Entry",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/v1/journals/{{journalId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"moodScore\": 8\n}" }
+          }
+        },
+        { "name": "Delete Entry", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/v1/journals/{{journalId}}" } },
+        { "name": "Export All Entries", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/journals/export" } }
+      ]
+    },
+    {
+      "name": "Coping",
+      "item": [
+        { "name": "Get Recommended", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/coping/recommended" } },
+        { "name": "List All Exercises", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/coping/exercises?page=1" } },
+        { "name": "List Breathing Exercises", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/coping/exercises?category=breathing" } },
+        { "name": "Mark Complete", "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/coping/exercises/{{exerciseId}}/complete" } },
+        { "name": "Toggle Favourite", "request": { "method": "POST", "url": "{{baseUrl}}/api/v1/coping/exercises/{{exerciseId}}/favourite" } }
+      ]
+    },
+    {
+      "name": "Counsellors",
+      "item": [
+        { "name": "List Counsellors", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/counsellors" } },
+        { "name": "Get Counsellor", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/counsellors/{{counsellorId}}" } },
+        {
+          "name": "Book Session",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/counsellors/sessions",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"counsellorId\": \"{{counsellorId}}\",\n  \"scheduledAt\": \"2026-05-01T10:00:00.000Z\",\n  \"durationMinutes\": 50\n}" }
+          }
+        },
+        { "name": "Get My Sessions", "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/counsellors/sessions/my" } }
+      ]
+    },
+    {
+      "name": "Health Checks",
+      "item": [
+        { "name": "Liveness", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "Readiness", "request": { "method": "GET", "url": "{{baseUrl}}/ready" } }
+      ]
+    }
+  ]
+}
